@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HR Attrition DSS • Simple HTML Demo</title>
+<style>
+  :root{--bg:#0b1324;--card:#121a2e;--muted:#9fb3c8;--text:#e9eff6;--accent:#6cc1ff;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;}
+  body{margin:0;background:linear-gradient(180deg,#0b1324,#0e1b35);color:var(--text);}
+  .wrap{max-width:960px;margin:40px auto;padding:0 16px;}
+  header{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+  header .tag{font-size:12px;color:#0b1324;background:var(--accent);padding:2px 8px;border-radius:999px;}
+  h1{font-size:26px;margin:0;}
+  .sub{color:var(--muted);margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input, select{width:100%;padding:12px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#0a1224;color:var(--text)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .btn{display:inline-block;background:var(--accent);color:#001a2b;border:0;padding:12px 16px;border-radius:12px;font-weight:600;cursor:pointer}
+  .btn:active{transform:translateY(1px)}
+  .muted{color:var(--muted);font-size:13px}
+  .kpi{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+  .pill{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);font-size:12px;color:var(--muted)}
+  progress{width:100%;height:18px;border-radius:999px;overflow:hidden}
+  progress::-webkit-progress-bar{background:#0a1224}
+  progress[data-level="low"]::-webkit-progress-value{background:var(--ok)}
+  progress[data-level="med"]::-webkit-progress-value{background:var(--warn)}
+  progress[data-level="high"]::-webkit-progress-value{background:var(--bad)}
+  .result h2{margin:0 0 6px 0}
+  .callout{padding:12px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.03)}
+  footer{margin:26px 0 40px;color:var(--muted);font-size:12px}
+  code{background:#0a1224;border:1px solid rgba(255,255,255,.12);padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="tag">Demo</span>
+      <div>
+        <h1>HR Attrition Decision Support (Simple HTML)</h1>
+        <div class="sub">Enter an employee profile → compute a <b>risk score</b> and a suggested <b>retention action</b>. This is a lightweight, client-side mock of a <i>Model-Driven DSS</i>.</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- FORM -->
+      <section class="card">
+        <h3 style="margin-top:0">Employee Profile</h3>
+        <div class="row">
+          <div>
+            <label>Department</label>
+            <select id="department">
+              <option>Sales</option><option>Production</option><option>IT/IS</option>
+              <option>Admin Offices</option><option>Executive Office</option>
+            </select>
+          </div>
+          <div>
+            <label>Performance Score</label>
+            <select id="performance">
+              <option>Exceeds</option><option>Fully Meets</option><option>Needs Improvement</option><option>PIP</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>Salary (RM)</label>
+            <input id="salary" type="number" min="1000" max="50000" step="100" value="5000" />
+          </div>
+          <div>
+            <label>Engagement Survey (1.0–5.0)</label>
+            <input id="engagement" type="number" min="1" max="5" step="0.1" value="3.5" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>Absences (past year)</label>
+            <input id="absences" type="number" min="0" max="60" step="1" value="5" />
+          </div>
+          <div>
+            <label>Recruitment Source</label>
+            <select id="source">
+              <option>LinkedIn</option><option>Indeed</option><option>Google Search</option><option>Employee Referral</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+          <button class="btn" onclick="predict()">Predict Attrition Risk</button>
+          <span class="muted">No server. Everything runs in your browser.</span>
+        </div>
+
+        <div class="kpi" style="margin-top:14px">
+          <span class="pill">DSS Type: Model-Driven</span>
+          <span class="pill">Method: Heuristic scoring</span>
+          <span class="pill">Phase: Design → Choice</span>
+        </div>
+      </section>
+
+      <!-- RESULT -->
+      <section class="card result">
+        <h3 style="margin-top:0">Result</h3>
+        <h2 id="riskLabel">—</h2>
+        <progress id="bar" value="0" max="100" data-level="low"></progress>
+        <div class="muted" style="margin-top:8px">Risk score: <span id="score">0</span>/100</div>
+
+        <div class="callout" style="margin-top:14px">
+          <b>Suggested Action</b>
+          <div id="action">Fill the form and click predict.</div>
+        </div>
+
+        <div style="margin-top:14px" class="muted">
+          <b>How this demo “models” risk</b><br>
+          A simple weighted rule (not a real ML model): low engagement + many absences + low salary + certain departments increase risk; strong performance and referral reduce risk.
+          Replace this with your real model when ready.
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Tip: Put this file in a GitHub repo and enable <b>GitHub Pages</b> (Settings → Pages → Build from <code>main</code>) to share with students.
+    </footer>
+  </div>
+
+<script>
+  // Simple heuristic scoring function (0–100). Replace with your ML later.
+  function predict(){
+    const dept = document.getElementById('department').value;
+    const perf = document.getElementById('performance').value;
+    const salary = parseFloat(document.getElementById('salary').value || 0);
+    const engagement = parseFloat(document.getElementById('engagement').value || 0);
+    const absences = parseInt(document.getElementById('absences').value || 0, 10);
+    const source = document.getElementById('source').value;
+
+    let score = 0;
+
+    // Engagement (strong signal)
+    if (engagement < 2.5) score += 35;
+    else if (engagement < 3.2) score += 22;
+    else if (engagement < 3.8) score += 12;
+    else score += 4;
+
+    // Absences
+    if (absences >= 20) score += 30;
+    else if (absences >= 10) score += 18;
+    else if (absences >= 5) score += 10;
+    else score += 3;
+
+    // Salary (very rough: below RM4k adds risk; above 8k reduces a little)
+    if (salary < 3000) score += 15;
+    else if (salary < 4000) score += 10;
+    else if (salary < 6000) score += 5;
+    else score += 2;
+
+    // Department priors (example only; customize to your data)
+    if (dept === "Sales") score += 6;
+    if (dept === "Production") score += 4;
+
+    // Performance
+    if (perf === "PIP") score += 18;
+    else if (perf === "Needs Improvement") score += 10;
+    else if (perf === "Exceeds") score -= 3;
+
+    // Recruitment Source
+    if (source === "Employee Referral") score -= 4; // tend to stay slightly longer, on average
+
+    // clamp 0–100
+    score = Math.max(0, Math.min(100, Math.round(score)));
+
+    // UI
+    const bar = document.getElementById('bar');
+    const label = document.getElementById('riskLabel');
+    const action = document.getElementById('action');
+    const scoreEl = document.getElementById('score');
+
+    scoreEl.textContent = score;
+
+    let level = "low", text = "Low Attrition Risk";
+    if (score >= 70){ level="high"; text="High Attrition Risk"; }
+    else if (score >= 40){ level="med"; text="Medium Attrition Risk"; }
+
+    bar.value = score;
+    bar.setAttribute('data-level', level);
+    label.textContent = (level==="high"?"⚠️ ":"") + text;
+
+    // Suggested actions
+    if (level === "high"){
+      action.innerHTML = "Schedule a <b>retention interview</b>, review <b>compensation</b>, assign a <b>mentor</b>, and create a <b>30-day support plan</b>.";
+    } else if (level === "med"){
+      action.innerHTML = "Implement a <b>monitor & support</b> plan: coaching, targeted training, and monthly check-ins.";
+    } else {
+      action.innerHTML = "Maintain current engagement plan; quarterly pulse survey and recognition.";
+    }
+  }
+</script>
+</body>
+</html>
